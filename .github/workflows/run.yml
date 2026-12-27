@@ -3,6 +3,9 @@ name: Pure Python Groq Research
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   research:
     runs-on: ubuntu-latest
@@ -31,10 +34,21 @@ jobs:
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           GROQ_API_KEY_4: ${{ secrets.GROQ_API_KEY_4 }}
           RUN_DATE: ${{ steps.date.outputs.date }}
-        run:  python research.py
+        run: python research.py
 
       - name: Upload All Reports as Artifact
         uses: actions/upload-artifact@v4
         with:
           name: hsg9-math-reports-${{ steps.date.outputs.date }}
           path: hsg9_reports/
+
+      - name: Zip reports for mobile download
+        run: |
+          zip -r "hsg9-math-reports-${{ steps.date.outputs.date }}.zip" hsg9_reports/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: reports-${{ steps.date.outputs.date }}-${{ github.run_number }}
+          name: HSG9 Math Reports (${{ steps.date.outputs.date }})
+          files: hsg9-math-reports-${{ steps.date.outputs.date }}.zip
